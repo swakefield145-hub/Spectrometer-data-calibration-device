@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spectrometer: identify an element from its light</title>
+<meta name="claude:search" content="An interactive emission spectrometer drawn as cream panels on dark brown: a hand-inked style line graph of sample spectra (400 to 700 nm), an Element info panel, and a tall found where in space panel. Mark or upload spectral lines to identify helium, oxygen, neon, argon, xenon, hydrogen or sodium.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&family=Caveat:wght@600;700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#210c06;--paper:#fcf1ee;--ink:#1a1412;--mute:#5d4d48;--rule:#dcc9c3;--cream:#f6e7e2;--soft:#cdb3aa;
+--serif:'Spectral',Georgia,serif;--hand:'Caveat','Segoe Script',cursive}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#150703;--paper:#efe0db;--soft:#bfa59c}}
+:root[data-theme="dark"]{--bg:#150703;--paper:#efe0db;--soft:#bfa59c}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--cream);font:16px/1.55 var(--serif)}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 56px}
+h1{font:600 clamp(1.8rem,4vw,2.6rem)/1.05 var(--serif);margin:0 0 6px}
+p{margin:0 0 10px}
+.lede{color:var(--soft);max-width:62ch;margin-bottom:18px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+button,.btn,input{font:500 .95rem var(--serif)}
+button,.btn{background:var(--cream);color:var(--ink);border:0;border-radius:3px;padding:8px 13px;cursor:pointer}
+button.alt,.btn.alt{background:transparent;color:var(--cream);border:1px solid var(--cream)}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
+input[type=number]{width:84px;padding:7px;border:0;border-radius:3px;background:var(--paper);color:var(--ink)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.count{color:var(--soft);font-size:.9rem;margin:0 0 12px;min-height:1.4em}
+.board{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"graph space" "info space";gap:20px}
+.panel{background:var(--paper);color:var(--ink);padding:20px 22px;border-radius:3px 10px 4px 8px}
+.graph{grid-area:graph;padding:10px 10px 4px}.info{grid-area:info}.space{grid-area:space}
+.plot{height:380px}
+#plot{display:block;width:100%;height:100%;cursor:crosshair}
+.lbl{font:700 2rem/1 var(--hand);margin:0 0 12px}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.who{display:flex;gap:14px;align-items:center}
+.tile{flex:none;width:64px;height:64px;background:#210c06;border-radius:3px;display:grid;place-items:center;font:400 2rem/1 var(--serif)}
+.nm{font:600 1.7rem/1.1 var(--serif);margin:0}
+.verdict{font-size:.86rem;color:var(--mute);margin:2px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{background:transparent;color:var(--ink);border:1.5px solid var(--ink);padding:4px 10px;font-size:.84rem}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;margin:14px 0}
+dt{font-size:.8rem;color:var(--mute)}
+dd{margin:0;font-weight:600}
+.space ul{list-style:none;margin:0;padding:0}
+.space li{padding:12px 0;border-top:1.5px solid var(--ink)}
+.space li b{font-size:1.05rem}
+.space li span{display:block;color:var(--mute);font-size:.94rem}
+.empty{color:var(--mute);font-style:italic}
+.note{font-size:.8rem;color:var(--mute)}
+.help{color:var(--soft);font-size:.85rem;margin-top:14px}
+@media (max-width:860px){.board{grid-template-columns:1fr;grid-template-areas:"graph" "info" "space"}.plot{height:290px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Spectrometer</h1>
+<p class="lede">Mark the bright lines of an unknown gas on the graph, upload a spectrum image, or load a mystery lamp. The panels name the closest element and show where it is found in space.</p>
+<div class="bar">
+<button id="mys">Load a mystery lamp</button>
+<label class="btn alt" style="cursor:pointer">Upload spectrum image<input type="file" id="file" accept="image/*"></label>
+<label>Add line <input type="number" id="nm" min="380" max="720" step="0.1" placeholder="nm"></label>
+<button class="alt" id="add">Add</button>
+<button class="alt" id="clr">Clear</button>
+<label>Tolerance <input type="range" id="tol" min="0.5" max="4" step="0.5" value="1.5"> <output id="tolv">±1.5 nm</output></label>
+</div>
+<div class="count" id="count" aria-live="polite"></div>
+<div class="board">
+<section class="panel graph"><div class="plot"><canvas id="plot" role="img" aria-label="Sample spectra: intensity against wavelength from 400 to 700 nanometres. Click to add or remove a line."></canvas></div></section>
+<section class="panel info" id="info" aria-live="polite"></section>
+<aside class="panel space" id="side" aria-label="Where the element is found in space"></aside>
+</div>
+<p class="help">Click the graph to add a line (higher click, stronger line); click an existing peak to remove it. Uploaded images should be cropped to the strip, 400 nm at the left edge and 700 nm at the right.</p>
+</main>
+<script>
+const E=[
+{id:'He',name:'Helium',z:2,mass:'4.0026',cat:'Noble gas',cfg:'1s²',p:2,n:2,e:2,phase:'Gas',ab:'≈ 24% of the universe’s ordinary mass; second only to hydrogen',glow:'#ffb089',
+ lines:[400.3,402.3,412,414,438.6,443.8,447.3,471.2,492.2,501.4,504.9,587.3,667.7,687],
+ blurb:'A light, inert gas with a closed first electron shell. It was first found in the Sun’s spectrum in 1868, before anyone had isolated it on Earth.',
+ space:[['Stars and the Sun','Made by hydrogen fusion in every star; most of it dates to the Big Bang.'],['Gas giants','About a tenth of the atoms in Jupiter’s and Saturn’s atmospheres.'],['Nebulae','Strong helium lines in planetary nebulae and hot star-forming regions.'],['Early universe','The leftover glow-era composition: roughly one helium atom for every dozen hydrogen.']]},
+{id:'O',name:'Oxygen',z:8,mass:'15.999',cat:'Reactive nonmetal',cfg:'[He] 2s² 2p⁴',p:8,n:8,e:8,phase:'Gas',ab:'≈ 1% of the universe’s mass; third most abundant element',glow:'#b8a6ff',
+ lines:[423.3,436.9,533.1,543.5,557.6,595.7,604.6,610.7,615.9,626,637,645.7,660.7,665.6],
+ blurb:'Forged in massive stars by helium fusion. Excited oxygen gives auroras their green and red glow and tints many nebulae.',
+ space:[['Nebulae and supernova remnants','Doubly ionized oxygen gives emission nebulae their famous green-teal color near 500 nm.'],['Aurora and upper atmosphere','The 557.7 nm green line seen in Earth’s northern and southern lights.'],['Molecular clouds','Locked in water, carbon monoxide and silicates where planets form.'],['Massive stars','Ejected into space when they explode as supernovae.']]},
+{id:'Ne',name:'Neon',z:10,mass:'20.180',cat:'Noble gas',cfg:'[He] 2s² 2p⁶',p:10,n:10,e:10,phase:'Gas',ab:'≈ 0.13% of the universe’s mass; fifth most abundant element',glow:'#ff6a2b',
+ lines:[453.6,470.6,472.6,475.2,479,482.7,488.5,500.6,504,514.4,533.7,540,556.2,566,572,575.5,579.8,583.6,587,589.9,594.8,598,601.4,605.8,610,614.4,618.2,621.6,625.4,630.3,637,639.9,650,653.5,659.2,665,672.2,678.5,693],
+ blurb:'A noble gas with a dense, orange-red spectrum of many lines. Neon signs glow because of the red lines above 580 nm.',
+ space:[['Massive stars','Produced when carbon burns in the cores of stars heavier than about 8 suns.'],['Planetary nebulae and H II regions','Neon emission lines help astronomers measure the chemistry of other galaxies.'],['Supernova remnants','Blown out into the interstellar medium after the star dies.'],['Solar wind','Present in small amounts, though Jupiter’s atmosphere is depleted in it.']]},
+{id:'Ar',name:'Argon',z:18,mass:'39.948',cat:'Noble gas',cfg:'[Ne] 3s² 3p⁶',p:18,n:22,e:18,phase:'Gas',ab:'≈ 0.0007% of the universe’s mass',glow:'#a77bff',
+ lines:[404.3,415.9,417.6,419.3,425.1,426.2,427.9,429.9,433.7,451.3,459.7,462.8,470,515,516.4,518.7,522.2,542,545.8,549.8,552.7,556.7,561,564.5,574,583.6,586.5,589,591.4,593.7,595.7,602.9,604.3,605.8,607.2,610,615.2,620.1,630.3,637.5,642.7,653.5,660.1,667,675.6,688,689.4,694.6,696.6,698],
+ blurb:'The third most common gas in Earth’s air. Its spectrum is rich in violet-blue lines, which gives argon discharge tubes a lavender glow.',
+ space:[['Mars','About 1.9% of the Martian atmosphere, built up from radioactive potassium decay.'],['Venus and Earth','Argon-40 from decaying potassium accumulates in rocky-planet atmospheres.'],['Supernova remnants','Argon-36 is made by silicon burning in massive stars.'],['Titan and Jupiter','Detected by the Huygens and Galileo probes.']]},
+{id:'Xe',name:'Xenon',z:54,mass:'131.29',cat:'Noble gas',cfg:'[Kr] 4d¹⁰ 5s² 5p⁶',p:54,n:77,e:54,phase:'Gas',ab:'Extremely rare, about 10⁻⁷ of the universe’s mass',glow:'#9fb6ff',
+ lines:[473.5,479.6,482.7,484.1,491.9,492.5,502.6,539.2,556.7,569.4,582,587.5,589,593.4,617.8,619.3,628.8,631.7,647,649,651.9,659.7,666.9,673.6,682.2,687.1,692.9,698],
+ blurb:'A heavy noble gas that glows blue-white. Spacecraft such as NASA’s Dawn use xenon as ion-engine propellant.',
+ space:[['Dying stars','Made by slow neutron capture in red giants (AGB stars).'],['Neutron star mergers','Rapid neutron capture can create the heaviest xenon isotopes.'],['Meteorites','Pre-solar grains carry xenon from stars that predate the Sun.'],['Mars and Jupiter','Trace xenon isotopes reveal how the atmospheres formed and evolved.']]},
+{id:'H',name:'Hydrogen',z:1,mass:'1.008',cat:'Nonmetal',cfg:'1s¹',p:1,n:0,e:1,phase:'Gas',ab:'≈ 74% of the universe’s ordinary mass',glow:'#ff4d8d',cat2:1,
+ lines:[410.2,434,486.1,656.3],
+ blurb:'The simplest atom. Its visible Balmer lines (violet, blue, cyan and red) are the signature of star-forming gas.',
+ space:[['Everywhere','Stars, nebulae and the gas between galaxies are mostly hydrogen.'],['Emission nebulae','The red 656 nm H-alpha line outlines star-forming regions like Orion.'],['Gas giants','Jupiter and Saturn are about 90% hydrogen by atoms.']]},
+{id:'Na',name:'Sodium',z:11,mass:'22.990',cat:'Alkali metal',cfg:'[Ne] 3s¹',p:11,n:12,e:11,phase:'Solid (vapor in lamps)',ab:'≈ 0.002% of the universe’s mass',glow:'#ffd23f',cat2:1,
+ lines:[498.3,568.3,568.8,589,589.6,615.4,616.1],
+ blurb:'Its twin yellow lines near 589 nm are bright enough to dominate street lamps and flames.',
+ space:[['Mercury','Sodium streams off the planet in a long glowing tail.'],['Jupiter’s moon Io','Volcanic sodium forms a huge cloud around Jupiter.'],['Comets','Sodium tails appeared in comets such as Hale-Bopp.'],['Exoplanets','Detected in the atmospheres of hot gas giants.']]}
+];
+const $=s=>document.querySelector(s);
+let obs=[],tol=1.5,sel=null,res=[];
+const X={He:[['White dwarfs','Many have helium-dominated atmospheres.']],O:[['Rocky planets','About half of Earth’s crust by mass is oxygen.']],
+Ne:[['Novae','Neon-rich outbursts come from oxygen-neon white dwarfs.']],Ar:[['Planetary nebulae','Argon lines are used to measure their composition.']],
+Xe:[['Comets','Rosetta detected xenon around comet 67P.']],H:[['Interstellar clouds','Cold atomic hydrogen emits the 21 cm radio line that maps galaxies.'],['The Sun','Hydrogen makes up about 73% of its mass.']],
+Na:[['Earth’s upper atmosphere','A thin sodium layer near 90 km glows and anchors laser guide stars.']]};
+E.forEach(e=>(X[e.id]||[]).forEach(s=>e.space.push(s)));
+
+function rgb(nm){let r=0,g=0,b=0;
+ if(nm<440){r=(440-nm)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=(510-nm)/20}
+ else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=(645-nm)/65}else r=1;
+ const f=nm<420?.55+.45*(nm-380)/40:nm>645?.55+.45*(700-nm)/55:1;
+ return [r,g,b].map(v=>Math.round(220*Math.pow(Math.max(v,0)*Math.min(f,1),.9)))}
+const col=nm=>`rgb(${rgb(nm).join(',')})`;
+const P={l:16,r:16,t:18,b:42};
+function geo(cv){const w=cv.clientWidth,h=cv.clientHeight;return{w,h,base:h-P.b,x:nm=>P.l+(nm-400)/300*(w-P.l-P.r)}}
+
+function plot(hit){
+ const cv=$('#plot'),d=devicePixelRatio||1,g=geo(cv),{w,h,base,x}=g;cv.width=w*d;cv.height=h*d;
+ const c=cv.getContext('2d'),st=getComputedStyle(document.documentElement),ink=st.getPropertyValue('--ink').trim(),mute=st.getPropertyValue('--mute').trim(),hand=st.getPropertyValue('--hand'),serif=st.getPropertyValue('--serif');
+ c.scale(d,d);c.textAlign='center';c.font='15px '+serif;c.lineCap='round';
+ [460,520,580,640].forEach(n=>{c.strokeStyle=ink;c.lineWidth=1.6;c.beginPath();c.moveTo(x(n),P.t);c.lineTo(x(n),base+10);c.stroke()});
+ for(let n=400;n<=700;n+=60){c.fillStyle=mute;c.fillText(n+' nm',Math.min(Math.max(x(n),26),w-26),h-12)}
+ c.strokeStyle=ink;c.lineWidth=3.2;c.beginPath();c.moveTo(P.l,base);c.lineTo(w-P.r,base);c.stroke();
+ const top=base-P.t;
+ if(sel&&hit){const e=E.find(q=>q.id===sel);e.lines.forEach(l=>{const m=hit.includes(l),y1=m?P.t:base-12;
+  c.setLineDash(m?[6,5]:[]);c.strokeStyle=ink;c.lineWidth=m?4.5:5;c.beginPath();c.moveTo(x(l),base-1);c.lineTo(x(l),y1);c.stroke();
+  c.strokeStyle=col(l);c.lineWidth=m?2.5:2.8;c.beginPath();c.moveTo(x(l),base-1);c.lineTo(x(l),y1);c.stroke()});c.setLineDash([])}
+ c.textAlign='left';c.fillStyle=mute;c.font='600 22px '+hand;c.fillText('sample spectra data',P.l+10,P.t+18);
+ if(!obs.length){c.textAlign='center';c.font='italic 18px '+serif;c.fillText('Click here to mark a line, or load a sample',w/2,base-top/2);return}
+ c.strokeStyle=ink;c.lineWidth=3;c.lineJoin='round';c.beginPath();
+ for(let px=P.l;px<=w-P.r;px+=1.5){const nm=400+(px-P.l)/(w-P.l-P.r)*300;let v=.03;
+  obs.forEach(o=>{const z=(nm-o.nm)/2.2;if(Math.abs(z)<5)v+=o.i*Math.exp(-z*z)});
+  const y=base-Math.min(v,1)*top*.96;px===P.l?c.moveTo(px,y):c.lineTo(px,y)}
+ c.stroke()}
+
+function score(R){let mo=0,mr=0;
+ obs.forEach(o=>{if(R.some(r=>Math.abs(r-o.nm)<=tol))mo++});R.forEach(r=>{if(obs.some(o=>Math.abs(r-o.nm)<=tol))mr++});
+ const p=mo/obs.length,q=mr/R.length;return p+q?2*p*q/(p+q):0}
+
+function update(s0){
+ obs.sort((a,b)=>a.nm-b.nm);
+ $('#count').textContent=obs.length?`${obs.length} line${obs.length>1?'s':''}: ${obs.map(o=>o.nm.toFixed(1)).join(', ')} nm`:'';
+ if(obs.length<2){res=[];sel=null;plot();
+  $('#info').innerHTML='<h2 class="lbl">Element info</h2><p class="empty">Mark at least two lines on the graph to identify the element.</p>';
+  $('#side').innerHTML='<h2 class="lbl">found where in space?</h2><p class="empty">Astronomical objects rich in the matched element appear here.</p>';return}
+ res=E.map(e=>({e,s:score(e.lines)})).sort((a,b)=>b.s-a.s);
+ sel=(s0&&res.find(r=>r.e.id===s0))?s0:res[0].e.id;show()}
+
+function show(){
+ const r=res.find(x=>x.e.id===sel),e=r.e,top=res[0],pct=Math.round(r.s*100);
+ const hit=e.lines.filter(l=>obs.some(o=>Math.abs(l-o.nm)<=tol));plot(hit);
+ let v=e===top.e?(pct>=70?'Strong match':pct>=50?'Likely match':pct>=30?'Weak match':'No confident match'):'Shown for comparison';
+ if(e===top.e&&res[1]&&top.s-res[1].s<.1&&pct>=30)v+='; another element is close, try adding more lines';
+ $('#info').innerHTML=`<h2 class="lbl">Element info</h2>
+ <div class="top"><div class="who"><div class="tile" style="color:${e.glow};text-shadow:0 0 14px ${e.glow}">${e.id}</div><div><h3 class="nm">${e.name}</h3><p class="verdict">${v} · ${pct}% · ${hit.length} of ${e.lines.length} reference lines match</p></div></div>
+ <div class="chips" role="group" aria-label="Candidate elements">${res.slice(0,4).map(q=>`<button data-id="${q.e.id}" aria-pressed="${q.e.id===sel}">${q.e.name} ${Math.round(q.s*100)}%</button>`).join('')}</div></div>
+ <p>${e.blurb}</p>
+ <dl><div><dt>Category</dt><dd>${e.cat}</dd></div><div><dt>Atomic number</dt><dd>${e.z}</dd></div><div><dt>Atomic mass</dt><dd>${e.mass} u</dd></div>
+ <div><dt>Protons</dt><dd>${e.p}</dd></div><div><dt>Neutrons (common isotope)</dt><dd>${e.n}</dd></div><div><dt>Electrons</dt><dd>${e.e}</dd></div>
+ <div><dt>Electron configuration</dt><dd>${e.cfg}</dd></div><div><dt>State at room temperature</dt><dd>${e.phase}</dd></div></dl>
+ <p><b>Cosmic abundance:</b> ${e.ab}.</p>${e.cat2?'<p class="note">Reference lines for this element come from published atomic line lists, not the base spectrum chart.</p>':''}`;
+ $('#info').querySelectorAll('.chips button').forEach(b=>b.onclick=()=>update(b.dataset.id));
+ $('#side').innerHTML=`<h2 class="lbl">found where in space?</h2><ul>${e.space.slice(0,5).map(s=>`<li><b>${s[0]}</b><span>${s[1]}</span></li>`).join('')}</ul>`}
+
+$('#plot').addEventListener('click',ev=>{const cv=$('#plot'),b=cv.getBoundingClientRect(),g=geo(cv);
+ const nm=400+(ev.clientX-b.left-P.l)/(g.w-P.l-P.r)*300;if(nm<400||nm>700)return;
+ const i=obs.findIndex(o=>Math.abs(o.nm-nm)<2);
+ if(i>=0)obs.splice(i,1);else obs.push({nm:+nm.toFixed(1),i:Math.min(1,Math.max(.3,(g.base-(ev.clientY-b.top))/(g.base-P.t)))});update(sel)});
+$('#add').onclick=()=>{const v=parseFloat($('#nm').value);if(v>=380&&v<=720){obs.push({nm:v,i:1});$('#nm').value='';update(sel)}};
+$('#nm').addEventListener('keydown',e=>{if(e.key==='Enter')$('#add').click()});
+$('#clr').onclick=()=>{obs=[];sel=null;update()};
+$('#tol').oninput=e=>{tol=+e.target.value;$('#tolv').textContent='±'+tol+' nm';update(sel)};
+$('#mys').onclick=()=>{const e=E[Math.random()*E.length|0];let L=e.lines.filter(()=>Math.random()<.75);if(L.length<3)L=e.lines.slice();
+ obs=L.map(l=>({nm:+(l+(Math.random()-.5)*.8).toFixed(1),i:.4+Math.random()*.6}));sel=null;update()};
+
+$('#file').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const img=new Image();
+ img.onload=()=>{const W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');x.drawImage(img,0,0);const y0=Math.floor(H*.3),n=Math.max(1,Math.ceil(H*.4)),d=x.getImageData(0,y0,W,n).data,s=new Float32Array(W);
+  for(let i=0;i<W;i++){let t=0;for(let j=0;j<n;j++){const k=(j*W+i)*4;t+=Math.max(d[k],d[k+1],d[k+2])}s[i]=t/n}
+  const srt=[...s].sort((a,b)=>a-b),med=srt[W>>1],mx=srt[W-1],thr=med+.3*(mx-med),out=[];
+  for(let i=1;i<W-1;i++)if(s[i]>=thr&&s[i]>=s[i-1]&&s[i]>s[i+1]){const nm=400+i/(W-1)*300;if(!out.length||nm-out[out.length-1].nm>.8)out.push({nm:+nm.toFixed(1),i:Math.max(.3,(s[i]-med)/(mx-med||1))})}
+  obs=out.slice(0,80);sel=null;update();
+  if(!obs.length)$('#count').textContent='No bright lines found. Crop the image to the spectrum strip and try again.'};
+ img.src=URL.createObjectURL(f);ev.target.value=''};
+addEventListener('resize',()=>res.length?show():plot());
+if(document.fonts)document.fonts.ready.then(()=>res.length?show():plot());
+update();
+</script>
+</body>
+</html>
